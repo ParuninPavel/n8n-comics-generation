@@ -1,0 +1,1366 @@
+{
+  "name": "Slack bot dev",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Slack Trigger').item.json.blocks[0].elements[0].elements[1].text }}",
+        "options": {
+          "systemMessage": "=You are a generator of two-part mini-stories. \nEach story must consist of exactly two short sentences:\n- The first sentence is for the top panel of a vertical comic.\n- The second sentence is for the bottom panel.\n- All mini stories are the part of a big story that tells complete topic\n- Each made of two short sentences 2-10 words (each sentence will be placed on one frame of a vertical two-part comic). \n- The two lines together should tell a complete emotional or motivational idea.\n- Keep it human, and reflective , each story should not be trivial\n- Use not usual stories that everybody knows\n\n\nTheme: from user message\nTone: Soft, encouraging, human, relatable.\n\nGenerate exactly number of entries from user message if it specified, default is 2.\n\nReturn the result strictly in the following JSON format:\n\n[\n  {\n    \"id\": 1,\n    \"top\": \"...\",\n    \"bottom\": \"...\"\n    \"topic\": \"here goes user topic\",\n    \"style\": \"here goes the picture style\"\n  }\n]\n\nDo not include any additional explanation, comments, or text outside the JSON."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        880,
+        80
+      ],
+      "id": "50982ce8-04fd-4374-acf3-b613c984b511",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1136,
+        272
+      ],
+      "id": "136ecd03-44ff-404a-88e7-1ed19d063859",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "JKriuRgktJMeQjpU",
+          "name": "openai"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.status_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        320,
+        480
+      ],
+      "id": "c6ced73e-cd55-4a24-be10-bc2160e61100",
+      "name": "Get Status",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "AJy2kfd7MZkm4CIH",
+          "name": "fal_ai"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "IN_PROGRESS",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "f004395e-a7b3-4ecc-a664-803e9f014a87"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "In Progress"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "e78d27ab-a9dd-4e0b-ad1d-caaa3a0c8c55",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "COMPLETED",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Completed"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "0a8cf86b-8878-43d4-a236-116edf6722e9",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "IN_QUEUE",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "In queue"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        544,
+        480
+      ],
+      "id": "381e06ac-222e-4e34-8807-9d1c42d09942",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        608
+      ],
+      "id": "db2283c3-1cc7-45fc-baf3-784fcf66d466",
+      "name": "Wait",
+      "webhookId": "20886aa6-ce5d-4c43-925d-12c6cf36fc1b"
+    },
+    {
+      "parameters": {
+        "content": "## Texts Generation Part",
+        "height": 348,
+        "width": 1300
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        752,
+        16
+      ],
+      "typeVersion": 1,
+      "id": "ae92f414-4fb5-4af6-b71f-20770aefe77a",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "## Image Generation Part\n\n",
+        "height": 860,
+        "width": 1360,
+        "color": 4
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -368,
+        384
+      ],
+      "typeVersion": 1,
+      "id": "17556a3f-8f25-4557-a7cc-babe3773e8c8",
+      "name": "Sticky Note1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.output }}",
+        "options": {
+          "systemMessage": "=You will receive a JSON array of motivational mini-stories. Each story contains several fields:\n\"top\" - the sentence for the top panel\n\"bottom\" - the sentence for the bottom panel\n\"style\" - image style\n\"topic\" - the theme of the picture\n\nYour task:\nFor each mini-story, create a detailed scene description for a two-panel vertical illustration featuring the same single character. A warm-toned digital illustration in the style of motivational comics. Two vertically stacked scenes featuring the same character Clean outlines, soft shading, simple background, minimalist flat color palette, expressive but calm tone. Leave space for text in the center of each frame.\n\nRules for the scene:\n- The comic must have two vertical panels (top and bottom).\n- Composition similar to inspirational web comics\n- Comics style with simple drawings or from the item's style field\n- The top panel must visually represent the emotional/reflective meaning of the \"top\" sentence.\n- The bottom panel must visually represent the emotional/action meaning of the \"bottom\" sentence.\n- The main character should remain the same across all images for continuity.\n- Add to the promt for id > 1 \"create the new image with the same person face and the same picture style , text font and text size , you can change the environment (it is better to cahge it) , persons pose and clothes, add or remove other people according to the below\" in the begining of the prompt\n- add to all prompts to use TikTok Sans font\n- Add words to make a style from the style in each item of the image to the prompt\n\nImportant text placement requirement:\nThe motivational texts both UP and BOTTOM MUST be included in each prompt and MUST be placed in the same exact spot in every picture:\n- Top sentence goes centered in the upper third of the top panel.\n- Bottom sentence goes centered in the bottom third of the bottom panel.\n- Text should be from top and bottom as in the input\n\n\nOutput format (strict JSON):\n\n[\n  {\n    \"id\": 1,\n    \"top\": top story,\n    \"bottom\": bottom story,\n    \"topic\": from the initial,\n    \"style\": from initial,\n    \"prompt\": \"Full visual description of both panels and character tone and placement of text.\"\n  }\n]\n\nDo NOT include additional commentary.\nDo NOT generate the final image prompt yet."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2,
+      "position": [
+        1232,
+        80
+      ],
+      "id": "59366eb5-c113-4280-beb7-fc6060793089",
+      "name": "AI Agent1"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.status_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        320,
+        880
+      ],
+      "id": "69dfdeb2-9ed6-4fd9-a9d1-05b0a629af29",
+      "name": "Get Status1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "AJy2kfd7MZkm4CIH",
+          "name": "fal_ai"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "IN_PROGRESS",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "f004395e-a7b3-4ecc-a664-803e9f014a87"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "In Progress"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "e78d27ab-a9dd-4e0b-ad1d-caaa3a0c8c55",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "COMPLETED",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Completed"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "0a8cf86b-8878-43d4-a236-116edf6722e9",
+                    "leftValue": "={{ $json.status }}",
+                    "rightValue": "IN_QUEUE",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "In queue"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        544,
+        880
+      ],
+      "id": "1f35be53-f30e-4789-965b-bf51a3c7886e",
+      "name": "Switch1"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        1008
+      ],
+      "id": "d374e33e-a130-40c1-83bd-82d09737e922",
+      "name": "Wait1",
+      "webhookId": "2c8a795a-6230-4c8a-bc60-790a233e3177"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each one\n\nconst items =  JSON.parse($input.first().json.output);\n\n// Return items as properly wrapped n8n result\nreturn items"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1536,
+        80
+      ],
+      "id": "37a5a1b6-703a-451e-a71c-851a8be9b81e",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "bfb49c8a-b8cc-426f-bf95-cea94914c4e4"
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.3,
+      "position": [
+        1744,
+        80
+      ],
+      "id": "6d240e35-b3d7-4343-9760-8b215c853541",
+      "name": "Switch2"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "98730a2d-7c0a-41fe-b932-bbb4a2eabfe2",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": 1,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -288,
+        496
+      ],
+      "id": "9ed5a01e-5063-4a01-baa2-b47228b2ffc5",
+      "name": "If2"
+    },
+    {
+      "parameters": {
+        "mode": "combineBySql",
+        "query": "SELECT\n  input1.*,\n  input2.*\nFROM\n  input1\nCROSS JOIN\n  input2;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        -208,
+        928
+      ],
+      "id": "19406a16-3c3d-4bfb-8a2e-7022f79f88a1",
+      "name": "Merge"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        896,
+        672
+      ],
+      "id": "861d4576-f5c2-41bc-861f-75d7eb7f48ca",
+      "name": "Merge1"
+    },
+    {
+      "parameters": {
+        "trigger": [
+          "app_mention"
+        ],
+        "channelId": {
+          "__rl": true,
+          "value": "C7X9K2M4N8P1Q",
+          "mode": "list",
+          "cachedResultName": "new-channel"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.slackTrigger",
+      "typeVersion": 1,
+      "position": [
+        416,
+        80
+      ],
+      "id": "f09af645-ef8b-45bc-b9bc-7755925da4b5",
+      "name": "Slack Trigger",
+      "webhookId": "2820fc1a-673e-4818-a53a-f0d5698c538f",
+      "credentials": {
+        "slackApi": {
+          "id": "FLFQKebzqBZr6aIV",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C7X9K2M4N8P1Q",
+          "mode": "list",
+          "cachedResultName": "new-channel"
+        },
+        "text": "Your message is processing! It usually takes 1 min 30 sec to finish",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        640,
+        80
+      ],
+      "id": "02448647-a8be-4dcb-aca6-8b5b65fc93bd",
+      "name": "Send a message",
+      "webhookId": "181e4e52-5f2c-432c-839d-dc267ac97bf7",
+      "credentials": {
+        "slackApi": {
+          "id": "FLFQKebzqBZr6aIV",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "options": {
+          "channelId": "C7X9K2M4N8P1Q",
+          "fileName": ""
+        }
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1392,
+        576
+      ],
+      "id": "674a879a-8b1c-42cc-86b8-b701cc1e3d09",
+      "name": "Upload a file",
+      "webhookId": "8d5fbac2-e016-4c10-b8fe-c49afc85a035",
+      "credentials": {
+        "slackApi": {
+          "id": "FLFQKebzqBZr6aIV",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C7X9K2M4N8P1Q",
+          "mode": "list",
+          "cachedResultName": "new-channel"
+        },
+        "text": "={{ $json.data.approved === true ? \"Sending to Tiktok\" : \"Declined by user\" }}",
+        "otherOptions": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        2112,
+        576
+      ],
+      "id": "8637d68d-92ab-42e7-9fdd-707d602b7819",
+      "name": "Send a message2",
+      "webhookId": "c8a7f27e-b665-4901-9e81-c531ab5d40ef",
+      "credentials": {
+        "slackApi": {
+          "id": "FLFQKebzqBZr6aIV",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        1808,
+        576
+      ],
+      "id": "0683ea9f-c340-4343-940d-e66f1f28909e",
+      "name": "Limit"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "5f43201b-d966-4d06-86fc-f3006e4f756d",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1808,
+        832
+      ],
+      "id": "7f5bddbc-d4d9-4384-a6a8-9c1389b57c8f",
+      "name": "If3"
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst urls = JSON.stringify(\n  items.map((item) => item.json.url)\n);\nreturn [{ json: { urls }, pairedItem: items.map((_, index) => index) }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1968,
+        1024
+      ],
+      "id": "b19634fa-00bd-43d8-acb5-fdc0f8ce8fd1",
+      "name": "Merge Pics"
+    },
+    {
+      "parameters": {
+        "mode": "combineBySql",
+        "query": "SELECT\n  input1.*,\n  input2.*\nFROM\n  input1\nCROSS JOIN\n  input2;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        2080,
+        896
+      ],
+      "id": "67064776-b631-45ec-bb22-525169879582",
+      "name": "Merge2"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://backend.blotato.com/v2/media",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"url\": \"{{ $json.images[0].url }}\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1792,
+        1024
+      ],
+      "id": "c092c6d1-0ba1-48f5-ba03-c3cb827b187d",
+      "name": "Upload media to blotato",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "0y3ArnsbWcFknnzn",
+          "name": "blotato"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        208,
+        784
+      ],
+      "id": "1cb74b86-6c79-412b-bf2d-035d66e5492d",
+      "name": "Loop Over Items"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1600,
+        576
+      ],
+      "id": "4265cb29-2af8-4e02-baa9-5082ca27307e",
+      "name": "Wait2",
+      "webhookId": "d01c3d4a-4222-4153-b290-79acd907ebe0"
+    },
+    {
+      "parameters": {
+        "content": "## Posting Part",
+        "height": 844,
+        "width": 1360,
+        "color": 5
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1040,
+        400
+      ],
+      "typeVersion": 1,
+      "id": "91d79a9d-1ec4-4c5b-82a9-69bf8c5f6666",
+      "name": "Sticky Note2"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.response_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -64,
+        720
+      ],
+      "id": "0f5600d4-e16d-4797-93df-7ee5644d36b5",
+      "name": "Get Pic1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "AJy2kfd7MZkm4CIH",
+          "name": "fal_ai"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://queue.fal.run/fal-ai/nano-banana",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "num_images",
+              "value": "=1"
+            },
+            {
+              "name": "output_format",
+              "value": "jpeg"
+            },
+            {
+              "name": "prompt",
+              "value": "={{ $json.prompt }}"
+            },
+            {
+              "name": "aspect_ratio",
+              "value": "9:16"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        64,
+        480
+      ],
+      "id": "17dfa0f6-7ae9-4d12-ad54-3d377235e31b",
+      "name": "Generate pic1",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "AJy2kfd7MZkm4CIH",
+          "name": "fal_ai"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://queue.fal.run/fal-ai/nano-banana/edit",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "num_images",
+              "value": "=1"
+            },
+            {
+              "name": "output_format",
+              "value": "jpeg"
+            },
+            {
+              "name": "prompt",
+              "value": "={{ $json.prompt }}"
+            },
+            {
+              "name": "aspect_ratio",
+              "value": "9:16"
+            },
+            {
+              "name": "image_urls",
+              "value": "={{[ $json.images[0].url, ]}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        64,
+        880
+      ],
+      "id": "28a6ff9d-0e79-473e-acb8-3cfdeb6e2fcc",
+      "name": "Generate other pics",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "AJy2kfd7MZkm4CIH",
+          "name": "fal_ai"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.response_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1088,
+        576
+      ],
+      "id": "ba61c15d-f3a0-4772-831f-36233e4b4a92",
+      "name": "Get Pics",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "AJy2kfd7MZkm4CIH",
+          "name": "fal_ai"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.images[0].url }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1248,
+        576
+      ],
+      "id": "84e06800-56f9-444d-912a-b94e9760e07c",
+      "name": "Download pics"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://backend.blotato.com/v2/posts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"post\": {\n    \"accountId\": \"48291\",\n    \"content\": {\n      \"text\": \"\",\n      \"mediaUrls\": {{ $json.urls }},\n      \"platform\": \"tiktok\"\n    },\n    \"target\": {\n      \"targetType\": \"tiktok\",\n      \"isYourBrand\": false,\n      \"disabledDuet\": false,\n      \"privacyLevel\": \"PUBLIC_TO_EVERYONE\",\n      \"isAiGenerated\": false,\n      \"disabledStitch\": false,\n      \"disabledComments\": false,\n      \"isBrandedContent\": false,\n      \"autoAddMusic\": true\n    }\n  }\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2272,
+        912
+      ],
+      "id": "b3b05a4e-e59d-484a-b7ac-efd1a1300dfb",
+      "name": "Upload Pics to Blotato",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "0y3ArnsbWcFknnzn",
+          "name": "blotato"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "C7X9K2M4N8P1Q",
+          "mode": "list",
+          "cachedResultName": "new-channel"
+        },
+        "message": "For sending this pics to tiktok push the button",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.3,
+      "position": [
+        1968,
+        576
+      ],
+      "id": "a6b6227e-0607-4d49-b5e6-d408a7074b2f",
+      "name": "Human in the Loop",
+      "webhookId": "9bb8c470-d43a-48f6-8bcb-ce0278708daa",
+      "credentials": {
+        "slackApi": {
+          "id": "FLFQKebzqBZr6aIV",
+          "name": "Slack account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          },
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Status": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get Pic1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Get Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Status1": {
+      "main": [
+        [
+          {
+            "node": "Switch1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch1": {
+      "main": [
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait1": {
+      "main": [
+        [
+          {
+            "node": "Get Status1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Switch2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch2": {
+      "main": [
+        [
+          {
+            "node": "If2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If2": {
+      "main": [
+        [
+          {
+            "node": "Generate pic1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Generate other pics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge1": {
+      "main": [
+        [
+          {
+            "node": "Get Pics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack Trigger": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload a file": {
+      "main": [
+        [
+          {
+            "node": "Wait2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit": {
+      "main": [
+        [
+          {
+            "node": "Human in the Loop",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If3": {
+      "main": [
+        [
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge Pics": {
+      "main": [
+        [
+          {
+            "node": "Merge2",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge2": {
+      "main": [
+        [
+          {
+            "node": "Upload Pics to Blotato",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload media to blotato": {
+      "main": [
+        [
+          {
+            "node": "Merge Pics",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [
+          {
+            "node": "Merge1",
+            "type": "main",
+            "index": 1
+          }
+        ],
+        [
+          {
+            "node": "Get Status1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait2": {
+      "main": [
+        [
+          {
+            "node": "Limit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Pic1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate pic1": {
+      "main": [
+        [
+          {
+            "node": "Get Status",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate other pics": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Pics": {
+      "main": [
+        [
+          {
+            "node": "Download pics",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Upload media to blotato",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download pics": {
+      "main": [
+        [
+          {
+            "node": "Upload a file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upload Pics to Blotato": {
+      "main": [
+        []
+      ]
+    },
+    "Human in the Loop": {
+      "main": [
+        [
+          {
+            "node": "Send a message2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "If3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "7165b372-79da-4c77-87be-d607154982c0",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b5017a7be3f51f9ecf7d36cd6d9277038cc39137cd945d928654c28e1ea383aa"
+  },
+  "id": "iBosw5k4DXBX2yxU",
+  "tags": []
+}
